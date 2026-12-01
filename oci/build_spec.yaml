@@ -1,0 +1,55 @@
+version: 0.1
+component: build
+shell: bash
+timeoutInSeconds: 2400
+failImmediatelyOnError: true
+
+steps:
+  - type: Command
+    name: "Lint & Static Checks"
+    command: |
+      set -euo pipefail
+      bash oci/steps.sh static
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+  - type: Command
+    name: "Build & Start SUT"
+    command: bash oci/steps.sh start
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+  - type: Command
+    name: "Playwright API + E2E Headless"
+    command: bash oci/steps.sh playwright
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+  - type: Command
+    name: "Locust Smoke Load Test + SLO Gate"
+    command: bash oci/steps.sh locust
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+  - type: Command
+    name: "AI Harness & MCP Contract Gate"
+    command: bash oci/steps.sh ai
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+  - type: Command
+    name: "Publish Artifacts"
+    command: bash oci/steps.sh publish
+    onFailure:
+      - type: Command
+        command: bash oci/steps.sh failure
+
+outputArtifacts:
+  - name: qa-reports
+    type: BINARY
+    location: qa-reports.tgz

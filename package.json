@@ -1,0 +1,32 @@
+{
+  "name": "apap-sdet-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^24.11.0" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:ui": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "test:mcp": "playwright test --project=mcp",
+    "test:smoke": "node --test tests/harness/*.test.ts",
+    "harness": "python scripts/ai_harness_gate.py",
+    "test:all": "python -m scripts.run_all",
+    "mcp": "node mcp_server/qa_mcp_server.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "decimal.js": "10.6.0",
+    "dotenv": "18.0.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "eslint": "9.39.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

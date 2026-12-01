@@ -1,0 +1,20 @@
+# Uso de herramientas y agentes
+
+| Herramienta o agente | Trabajo real | Archivos y evidencia |
+|---|---|---|
+| Agente principal | Arquitectura, SUT, POM, fixtures, UI/API, Docker/OCI, coordinación y validación | `app/`, `src/qa/`, `tests/ui/`, `tests/api/`, `oci/`, `reports/playwright/` |
+| Playwright MCP | Navegación real a `/login` y `/transfers`, árbol accesible, login rechazado/aceptado, validación de monto, transferencia y captura. Se revisó la respuesta de transferencia sin inspeccionar tokens. | [Captura manual](../reports/exploration/playwright-mcp-confirmacion.png); la red mostró 401/200 de login, 201 de transferencia y 200 para saldo. El 201 confirmó `30.00`, comisión `0.04` e ID correlacionado con el historial. |
+| Playwright Test Agents | La CLI oficial generó las definiciones Planner, Generator y Healer. Se adaptó el seed real. No se ejecutaron esos tres perfiles como agentes oficiales en esta sesión; planificación y generación se hicieron con el agente principal, MCP y la suite determinística. | `.github/agents/`, `.vscode/mcp.json`, [plan](../specs/transferencias.md), `tests/ui/seed.spec.ts` |
+| Subagente `harness` | Reglas de agentes, gate AST Python/TypeScript y pruebas de sensibilidad. | `AGENTS.md`, `scripts/ai_harness_gate.py`, `scripts/typescript_static_gate.ts`, `tests/unit/`, `tests/harness/` |
+| Subagente `performance` | Workload Locust, SLOs y reconciliación; golden dataset y eval HTTP. | `performance/`, `tests/evals/` |
+| Subagente `mcp` | Servidor MCP tipado, control de rutas/comandos, lectura parametrizada y contratos stdio con cliente oficial. | `mcp_server/`, `tests/mcp/`, JUnit de contrato. |
+| Subagente `independent-review` | Revisión independiente de integración financiera, aislamiento y gates. Identificó riesgo de desaparición de sidecars WAL en el volumen de solo lectura y duplicación de imágenes QA. | `app/main.py` mantiene la conexión WAL; `docker-compose.yml` reutiliza una imagen QA por ejecución. El flujo Docker queda pendiente de prueba con daemon. |
+| Documentación oficial | No se expuso Context7 en esta sesión. Se consultaron las referencias oficiales de [Playwright](https://playwright.dev/docs/test-agents), [Node.js](https://nodejs.org/docs/latest-v24.x/api/sqlite.html), [SQLite](https://www.sqlite.org/lang_transaction.html), [FastAPI](https://fastapi.tiangolo.com/advanced/events/), [Locust](https://docs.locust.io/en/stable/configuration.html), [Decimal.js](https://mikemcl.github.io/decimal.js/), [Zod](https://zod.dev/api), [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.x/docs/server.md), [Compose](https://docs.docker.com/compose/how-tos/startup-order/) y [OCI](https://docs.oracle.com/en-us/iaas/Content/devops/using/build_specs.htm). | Versiones fijadas en `package-lock.json` y `requirements.txt`. |
+
+## Diagnóstico sin ocultar fallos
+
+- La primera corrida UI/API tuvo 23 aprobadas y un fallo de preparación: el proceso Python aún no había anunciado su puerto antes del límite de 10 s. El trace y el contexto mostraron que no había llegado a interactuar con el formulario. Se dio un presupuesto propio al fixture de arranque, sin cambiar aserciones, esperas estáticas, reintentos ni comportamiento del SUT. La repetición de los dos proyectos con cuatro workers dio 24/24.
+- El flujo integral encontró un timeout transitorio en la primera lectura HTTP de `/health`. El polling ahora lo trata como «todavía no listo» dentro del presupuesto de arranque, sin repetir ninguna prueba.
+- En Windows el cierre forzado del proceso del venv dejaba SQLite bloqueada durante la limpieza. El runner y los fixtures ahora solicitan un cierre ordenado por EOF antes de borrar los temporales. La ejecución integral posterior terminó con código cero.
+- No confundir la prueba manual MCP ni su captura con un test automatizado. La suite automatizada es la que valida `aria-busy`, HTTP 500 y recuperación mediante `page.route`.
+- OCI no invoca agentes ni LLMs. El MCP del producto se valida mediante un cliente SDK y no sustituye al MCP oficial de Playwright.

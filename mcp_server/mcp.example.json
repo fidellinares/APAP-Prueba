@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "apap-qa": {
+      "command": "node",
+      "args": ["/absolute/path/to/apap/mcp_server/qa_mcp_server.ts"],
+      "env": {
+        "QA_PYTHON": "python",
+        "QA_DB_PATH": ".data/qa.sqlite",
+        "QA_REPORT_DIR": "reports"
+      }
+    }
+  }
+}

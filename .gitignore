@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.playwright-mcp/
+qa-reports.tgz
+.env
+.env.*
+!.env.example
+reports/
+.data/
+*.sqlite*

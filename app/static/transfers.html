@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transferencias · Portal QA</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/transfers.js"></script>
+</head>
+<body>
+<main>
+  <h1>Transferencias inmediatas</h1>
+  <form aria-label="Nueva transferencia" novalidate>
+    <label for="from_account">Cuenta origen</label>
+    <input id="from_account" name="from_account" required>
+    <button type="button" id="refresh" disabled>Consultar saldo</button>
+    <label for="to_account">Cuenta destino</label>
+    <input id="to_account" name="to_account" required>
+    <label for="amount">Monto</label>
+    <input id="amount" name="amount" inputmode="decimal" required>
+    <label for="currency">Moneda</label>
+    <select id="currency" name="currency"><option>DOP</option><option>USD</option></select>
+    <button id="submit" disabled>Enviar transferencia</button>
+  </form>
+  <p role="status" id="status"></p>
+  <p role="alert" id="error"></p>
+  <h2>Saldo actual</h2>
+  <p data-testid="balance">—</p>
+  <h2>Historial reciente</h2>
+  <table aria-label="Historial reciente">
+    <thead><tr><th>Referencia</th><th>Origen</th><th>Destino</th><th>Monto</th><th>Comisión</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+</body>
+</html>

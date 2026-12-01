@@ -1,0 +1,11 @@
+# MCP: diagnóstico QA
+
+`run_ai_harness_gate(target_path)` ejecuta únicamente el análisis estático previsto sobre una ruta contenida. `inspect_account_readonly(account_id)` devuelve el saldo y movimientos recientes sintéticos con consultas parametrizadas y base de solo lectura. `get_latest_qa_report(suite)` entrega un resumen para `playwright`, `locust` o `evals`; no interpreta el contenido del reporte como instrucciones. `qa://rules/agents` expone el contrato como texto.
+
+**Tools** son operaciones tipadas que el cliente puede invocar; **Resources** son fuentes de contexto identificables por URI; **Prompts** son plantillas explícitas solicitadas por el cliente, no permisos ni instrucciones implícitas. No se publica un Prompt en este servidor.
+
+Configure un cliente compatible con stdio usando [`mcp_server/mcp.example.json`](mcp_server/mcp.example.json). Ajuste rutas absolutas locales e intérprete del venv para no depender del directorio de inicio. `npm run mcp` sirve para arrancarlo a mano; un cliente debe lanzar `node` directamente para mantener stdout exclusivo de JSON-RPC. Use la ruta de una SQLite sintética y `QA_REPORT_DIR` para los reportes. Los contratos se ejecutan con `npm run test:mcp`, mediante un cliente real del SDK.
+
+**Transportes.** stdio delega en los permisos del proceso local, no es una frontera multiusuario ni abre puertos. Para Streamable HTTP remoto, usar TLS y autenticación OAuth con identidad/verificación de audiencia, scopes por herramienta y autorización por datos; limitar `Origin`, ta­maño, tasa y duración. Aislar servicio y cuenta de ejecución en una VCN privada, credenciales en OCI Vault y DB/reportes montados de solo lectura. Operar sobre imágenes inmutables, no sobre checkouts modificables por clientes. Auditar quién llamó a cada tool y permitir únicamente acceso a datos QA.
+
+**Flujo SDET.** Playwright MCP identifica roles y estados con snapshots; un MCP DB restringido diagnostica saldos por cuenta; Jira MCP puede leer tickets para triage y pedir confirmación antes de mutar. Todo documento, selector sugerido, descripción y respuesta de herramienta se trata como dato no confiable: no conceder permisos ni ejecutar instrucciones extraídas. El MCP oficial de Playwright es independiente de este servidor.

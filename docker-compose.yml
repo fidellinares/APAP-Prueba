@@ -1,0 +1,93 @@
+x-credentials: &credentials
+  QA_PASSWORD: ${QA_PASSWORD:?Set a synthetic QA_PASSWORD}
+  QA_JWT_SECRET: ${QA_JWT_SECRET:?Set an ephemeral QA_JWT_SECRET}
+
+x-qa: &qa
+  image: ${COMPOSE_PROJECT_NAME:-apap}-qa:local
+  pull_policy: never
+  build:
+    context: .
+    target: qa
+  init: true
+  profiles: [checks]
+  volumes:
+    - ${QA_HOST_REPORT_DIR:-./reports}:/reports
+
+services:
+  sut:
+    build:
+      context: .
+      target: sut
+    environment:
+      <<: *credentials
+      QA_DB_PATH: /data/load.sqlite
+      QA_LOAD_ACCOUNTS: ${QA_LOAD_ACCOUNTS:-20}
+    ports:
+      - target: 8000
+        host_ip: 127.0.0.1
+    volumes:
+      - ledger:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200"]
+      interval: 2s
+      timeout: 3s
+      retries: 12
+
+  static:
+    <<: *qa
+    command: ["bash", "-ec", "python -m ruff check .; npm run lint; npm run typecheck"]
+
+  playwright:
+    <<: *qa
+    shm_size: 1gb
+    environment:
+      QA_REPORT_DIR: /reports
+      PW_WORKERS: ${PW_WORKERS:-4}
+    command: ["npx", "--no-install", "playwright", "test", "--project=ui", "--project=api"]
+
+  locust:
+    <<: *qa
+    depends_on:
+      sut:
+        condition: service_healthy
+    environment:
+      QA_PASSWORD: ${QA_PASSWORD:?Set a synthetic QA_PASSWORD}
+      QA_DB_PATH: /data/load.sqlite
+      QA_LOAD_ACCOUNTS: ${QA_LOAD_ACCOUNTS:-20}
+      QA_REPORT_DIR: /reports
+      TARGET_HOST: http://sut:8000
+      LOCUST_USERS: ${LOCUST_USERS:-4}
+      LOCUST_SPAWN_RATE: ${LOCUST_SPAWN_RATE:-4}
+      LOCUST_RUN_TIME: ${LOCUST_RUN_TIME:-12s}
+      LOCUST_MIN_REQUESTS: ${LOCUST_MIN_REQUESTS:-30}
+    volumes:
+      - ${QA_HOST_REPORT_DIR:-./reports}:/reports
+      - ledger:/data:ro
+    command: ["python", "-m", "performance.run"]
+
+  harness:
+    <<: *qa
+    environment:
+      QA_REPORT_DIR: /reports
+    command: ["python", "scripts/ai_harness_gate.py"]
+
+  evals:
+    <<: *qa
+    depends_on:
+      sut:
+        condition: service_healthy
+    environment:
+      TARGET_HOST: http://sut:8000
+      QA_REPORT_DIR: /reports
+      EVAL_MAX_MS: ${EVAL_MAX_MS:-500}
+    command: ["python", "-m", "pytest", "-q", "tests/evals", "--junitxml=/reports/evals/junit.xml"]
+
+  mcp:
+    <<: *qa
+    environment:
+      QA_REPORT_DIR: /reports
+      PW_REPORT_LANE: mcp
+    command: ["npm", "run", "test:mcp"]
+
+volumes:
+  ledger:
