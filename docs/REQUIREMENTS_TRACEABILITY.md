@@ -8,7 +8,7 @@
 | R2-01 | 2 | POM, fixtures aislados, UI y error 500 | `tests/ui/`, `src/qa/` | Proyecto `ui`, 6/6 | HTML, JUnit y trace de fallo observado | verificado |
 | R2-02 | 2 | API y SQLite: bordes, acceso, replay y concurrencia | `tests/api/` | Proyecto `api`, 18/18 | `reports/playwright/html/` y JUnit | verificado |
 | R3-01 | 3 | Carga ponderada, SLOs y reconciliación | `performance/` | Smoke headless y tests de límites estrictos | `reports/locust/`: HTML, CSV y JSON | verificado |
-| R4-01 | 4 | Compose aislado y reproducible | `Dockerfile`, `docker-compose.yml` | `docker compose config --quiet` válido; build sin daemon | Flujo local no contenedorizado ejecutado | bloqueado |
+| R4-01 | 4 | Compose aislado y reproducible | `Dockerfile`, `docker-compose.yml` | `bash scripts/run_compose.sh` terminó con código 0 y desmontó el proyecto | `reports/compose-apap-verify-c7f686dc24/` | verificado |
 | R4-02 | 4 | Etapas OCI, publicación y arquitectura | `oci/build_spec.yaml`, `OCI_CICD.md` | YAML parseado, sintaxis Bash válida; sin tenancy | Sin publicación en Object Storage | bloqueado |
 | R5-01 | 5 | Contrato de agentes y gate estático/completo | `AGENTS.md`, `scripts/` | AST, lint, tipos, 13 unitarias Python y 3 smoke Node | `reports/harness/gate.json` | verificado |
 | R5-02 | 5 | Golden dataset, esquema, seguridad, accuracy y latencia | `tests/evals/` | 3 pruebas pytest; 21 casos HTTP | `reports/evals/summary.json` y JUnit | verificado |
@@ -32,6 +32,16 @@
 - **Evals:** **21/21** categorías y riesgos correctos, esquema y seguridad aprobados; latencia máxima individual **24.382 ms** frente al límite de 500 ms.
 - **Sensibilidad:** los detectores rechazan el antipatrón de auditoría; las pruebas cubren `500 ms` y `1 %` exactos, falta de tráfico, diferencias de saldo, falta de clave y respuestas del clasificador que repiten un canario sintético. Playwright prueba dos empates de redondeo, el replay y rollback por fallo de persistencia.
 
+## Verificación con Docker Compose
+
+Docker Desktop con motor Linux y Compose v5.8.1 construyó las imágenes del proyecto, comprobó el healthcheck y ejecutó todas las suites. `bash scripts/run_compose.sh` terminó con código **0** y retiró el contenedor, el volumen y la red de la ejecución.
+
+- **Playwright UI/API:** 24/24 con cuatro workers. **MCP:** 5/5.
+- **Locust:** 228 solicitudes incluidas las de login, p95 global de **73 ms**, **0 errores** y 69 transferencias reconciliadas.
+- **AI Harness:** siete checks aprobados. **Evals:** 3/3 pruebas de pytest y 21/21 casos del dataset correctos.
+
+El código validado está publicado en [fidellinares/APAP-Prueba](https://github.com/fidellinares/APAP-Prueba), rama `main`, commit `175717d`.
+
 ## Pendientes de infraestructura
 
-`docker compose -p apap-verify build sut static` no pudo alcanzar `dockerDesktopLinuxEngine` (pipe inexistente). Con el engine Linux iniciado, reproducir con `bash scripts/run_compose.sh`. En OCI falta una tenancy con runner, Vault y bucket privado para ejecutar y verificar la publicación real. No se configuró un remoto Git en el entorno de trabajo.
+En OCI falta una tenancy con runner, Vault y bucket privado para ejecutar el pipeline y verificar la publicación real. La validación de Compose fue local; no equivale a una ejecución en OCI.
